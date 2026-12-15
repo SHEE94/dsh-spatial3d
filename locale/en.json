@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "3D spatial perception",
+    "description": "Inspect, measure, render, build, finish and repair 3D models (OBJ, STL, PLY, OFF, glTF, GLB) through eight spatial3d_* tools and a skill: turns what the user asked for into a modelling brief (look, palette, materials, lighting, camera, parts and a glossary), finds holes, floating or interpenetrating objects, small gaps between parts and misaligned pieces, detects collisions and measures the surface distance between parts (touching exactly, penetrating, or a gap), builds models from Python scripts with materials, textures, lights, skeletons and animation, snaps objects onto a target and separates objects that pass into each other, renders finished pictures in a look chosen from the scene, and measures proportions, palette, edges and silhouette. Geometry is handled by a Python engine (numpy and Pillow); finished pictures are rendered by Blender on this machine."
+  }
+}
