@@ -189,6 +189,31 @@ print(quality.auto_polish(split_scene(s)[0]))       # 自动 separate/drop/settl
 `gate` 返回 `{'checks': {...}, 'picture': ..., 'flags': [...]}`；`flags` 为空就是过门。
 **注意**：`gate` 里的 `stability` 跳过底面倾斜的物体（地形、河带），`detail_report` 跳过主件本身就是整块场景的情况——它们不是「物体」。`pixel_report` 需要一张已渲染的成品图。
 
+## 自由曲面 `spatial3d.surfaces`
+
+方块圆柱解决硬表面；有雕塑感的面（车壳、脸部、风帆、叶片）用控制点网格过样条，几行就出来：
+
+| 函数 | 作用 |
+|---|---|
+| `surfaces.catmull_rom(points, closed=False, per_segment=8)` | 过每个控制点的平滑曲线（不是拟合，是穿过） |
+| `surfaces.surface(grid, res=8, closed_u=False, closed_v=False)` | `(rows, cols, 3)` 控制点网格 → 双向 Catmull-Rom 平滑曲面，返回一个 Mesh（开放的曲面） |
+| `surfaces.solidify(mesh, thickness)` | 给曲面厚度：上下面 + 边界侧墙 → 封闭实体，之后能被 analyze 当实体检查 |
+| `surfaces.loft(curves, res=8, closed=False)` | 让若干条截面曲线围成一张面；`closed=True` 是环形截面 → 管 / 壳 |
+| `surfaces.surface_area(mesh)` | 任意网格的表面积（开面也行） |
+| `surfaces.surface_position(mesh, others, ground=0)` | **空间位置检测**：bbox、中心、尺寸、`ground_gap`（正=浮空 负=沉入）、到最近对象的 gap、与谁 overlap、表面积 |
+
+```python
+from spatial3d import surfaces as sf, kit as k
+import math
+xs = [i / 4 for i in range(5)]
+grid = [[(x, y, 0.15 * math.sin(math.pi * x) * math.sin(math.pi * y)) for x in xs] for y in xs]
+hood = sf.solidify(sf.surface(grid, res=6, name='hood', color='#8899aa'), 0.02, name='hood')
+k.finish(s.add(hood), s.material('paint', 'carpaint', '#8899aa'))
+print(sf.surface_position(hood, [body], ground=0))
+```
+
+`surface_position` 用的是 `precision` 的 BVH：每个顶点求到最近对象表面的距离；如果最近距离小于对角线的 1/4，再做精确三角求交判断是否 overlap。
+
 ## 精确空间探测 `spatial3d.precision`
 
 `analyze` / `distances` 是采样估计；`precision` 处理「到底相交没有、接触多大、相机看不看得见」这类需要真几何的问题。带 BVH，不必每次扫全部三角面。
