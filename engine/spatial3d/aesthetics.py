@@ -18,6 +18,32 @@ BUCKET_NAMES = ('smooth', 'chamfer', 'sloped', 'right-angle', 'acute')
 MAX_OBJECTS = 4
 
 
+_KIND_WORDS = (
+    ('wood', ('wood', 'oak', 'pine', 'timber', 'plank', '木')),
+    ('metal', ('metal', 'steel', 'iron', 'bronze', 'brass', 'aluminium', 'aluminum', '钢', '铁', '金属')),
+    ('gold', ('gold', 'gilt', '金')),
+    ('glass', ('glass', 'window', 'lens', '玻璃')),
+    ('fabric', ('fabric', 'cloth', 'curtain', 'cushion', 'pillow', '布')),
+    ('stone', ('stone', 'rock', 'marble', 'granite', '石')),
+    ('water', ('water', 'river', 'sea', '水')),
+    ('foliage', ('leaf', 'leaves', 'foliage', 'canopy', 'tree', 'grass', '叶', '树')),
+    ('emission', ('glow', 'emission', 'lamp', 'light', 'lantern', '灯')),
+    ('rubber', ('rubber', 'tire', 'tyre', '轮胎')),
+    ('carpaint', ('paint', 'car', '车')),
+    ('ceramic', ('ceramic', 'tile', '瓷')),
+    ('concrete', ('concrete', 'cement', '混凝土')),
+)
+
+
+def _guess_kind(name):
+    """A rough material kind from a part's name, enough to tell one material from many."""
+    low = str(name or '').lower()
+    for kind, words in _KIND_WORDS:
+        if any(word in low for word in words):
+            return kind
+    return 'plastic'
+
+
 def _num(x: float, digits: int = 3) -> str:
     return f'{float(x):.{digits}g}'
 
@@ -362,12 +388,11 @@ def assess(scene: Scene, tol: float, ground: float, deep: bool = True) -> dict:
     if not kinds:
         # A file that was not built here carries material names, not kinds; the name still says
         # what the part is made of, which is enough to tell one material from many.
-        from .materials import guess
         for obj in scene.objects:
             if obj.material_kind:
                 kinds.add(str(obj.material_kind))
             elif obj.material:
-                kinds.add(guess(obj.material, obj.color)[0])
+                kinds.add(_guess_kind(obj.material))
     if kinds and len(kinds) < 2:
         flag('one_material', f'only one material kind is used ({", ".join(sorted(kinds))}); a body, a structure and an accent '
                              'material separate the parts')
@@ -395,12 +420,11 @@ def assess(scene: Scene, tol: float, ground: float, deep: bool = True) -> dict:
     emissive = sum(1 for spec in materials.values()
                    if isinstance(spec, dict) and str(spec.get('kind', '')) == 'emission')
     if not emissive and not materials:
-        from .materials import guess
         glowing = set()
         for obj in scene.objects:
             if not obj.material:
                 continue
-            kind = obj.material_kind or guess(obj.material, obj.color)[0]
+            kind = obj.material_kind or _guess_kind(obj.material)
             if kind == 'emission':
                 glowing.add(obj.name)
         emissive = len(glowing)

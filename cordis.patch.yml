@@ -5,7 +5,8 @@
 # (default: the DSH primary runtime), `blenderPath` names the Blender
 # executable (default: found on the PATH, in the usual install locations or
 # through SPATIAL3D_BLENDER), `timeoutSeconds` bounds one engine run (default
-# 900) and `blenderTimeoutSeconds` bounds one Blender run (default 600).
+# 900) and `blenderTimeoutSeconds` bounds one Blender run (default 600; only used to repair
+# glTF files that carry textures or animation).
 - insert:
     - id: spatial3d
       name: '@shee94/dsh-spatial3d'

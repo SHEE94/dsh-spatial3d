@@ -11,7 +11,7 @@ from . import topology
 from .distances import mesh_distance
 from .geometry import EXIT_DIRECTIONS, frame_axes
 from .relations import placement
-from .scene import axis_angle_matrix
+from .scene import axis_angle_matrix, Mesh
 
 OPERATIONS = ('weld', 'clean', 'fill_holes', 'fix_normals', 'snap_grid', 'drop_to_ground', 'align',
               'snap_rotation', 'transform', 'merge', 'snap', 'separate')
@@ -607,8 +607,14 @@ def apply_operations(scene, operations, *, ground: float = 0.0, tol: float = 1e-
             if len(selected) < 2:
                 log.append('merge: needs at least two objects; skipped')
                 continue
-            from .kit import join
-            joined = join(selected, name=selected[0].name)
+            vs, fs, cols = [], [], []
+            base = 0
+            for m in selected:
+                vs.append(m.v)
+                fs.append(m.f + base)
+                base += len(m.v)
+                cols.append(m.face_colors_or_uniform())
+            joined = Mesh(np.vstack(vs), np.vstack(fs), selected[0].name, face_colors=np.vstack(cols))
             scene.objects = [o for o in scene.objects if o not in selected] + [joined]
             log.append(f'merge: combined {len(selected)} objects into "{joined.name}"')
     return log

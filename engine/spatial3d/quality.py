@@ -13,9 +13,7 @@ six groups:
                              small to see, parts out of scale with what they claim.
   4. ``material_report`` / ``texture_scale_report`` - metal that is not metallic,
                              glass that is not transparent, the same wood at two sizes.
-  5. ``budget_report`` / ``naming_report`` / ``auto_polish`` - triangle budget, naming
-                             lint, and the build-fix-recheck loop.
-  6. ``routing.route_bundle`` - several cables laid as a parallel bundle.
+  5. ``budget_report`` / ``naming_report`` - triangle budget and naming lint.
 """
 from __future__ import annotations
 
@@ -26,7 +24,7 @@ import numpy as np
 __all__ = [
     'pixel_report', 'stability_report', 'coplanar_report', 'repetition_report',
     'detail_report', 'visibility_report', 'scale_report', 'material_report',
-    'texture_scale_report', 'budget_report', 'naming_report', 'auto_polish',
+    'texture_scale_report', 'budget_report', 'naming_report',
     'gate', 'gate_text',
 ]
 
@@ -507,63 +505,19 @@ def naming_report(meshes) -> dict:
     return {'findings': findings, 'count': len(names)}
 
 
-def auto_polish(meshes, ground: float = 0.0, rounds: int = 3) -> dict:
-    """Build-fix-recheck until the report is clean.
-
-    Each round runs the analysis, then fixes what the engine can fix on its own:
-    ``separate`` pulls overlapping parts apart, ``drop_to_ground`` lands floating ones,
-    and ``intent.settle`` closes the hairline gaps. It repeats while something changes.
-    """
-    from .analyze import analyze
-    from .scene import Scene as Plain
-    from . import repair, intent
-
-    history: list[list[str]] = []
-    rounds_used = 0
-    for _ in range(max(1, int(rounds))):
-        plain = Plain(meshes)
-        report = analyze(plain, ground=ground, max_findings=80)
-        errors = [i for i in report['issues'] if i.get('severity') == 'error']
-        rounds_used += 1
-        if not errors:
-            break
-        codes = {i.get('code') for i in errors}
-        ops = []
-        if 'penetration' in codes:
-            ops.append('separate')
-        if 'floating' in codes:
-            ops.append('drop_to_ground')
-        log: list[str] = []
-        if ops:
-            log = list(repair.apply_operations(plain, ops, ground=ground, tol=float(report['tolerance'])))
-        settled = intent.settle(plain.objects, ground=ground)
-        if settled.get('count'):
-            log.append(f"settle: closed {settled['count']} seam(s)")
-        history.append(log)
-        if not log:
-            break
-    return {'rounds': rounds_used, 'history': history}
-
-
 # -- the gate ------------------------------------------------------------------------
 
 def gate(scene, image: str | None = None, ground: float = 0.0) -> dict:
-    """Run every quality check on a built scene and say what stands out.
+    """Run every quality check on a model and say what stands out.
 
-    ``scene`` is a kit Scene (as a builder leaves it) or a list of meshes. ``image`` is
-    the finished picture, if there is one: without it the pixel checks are skipped.
+    ``scene`` is a plain Scene (the engine's loaded model) or a list of meshes.
+    ``image`` is a rendered picture, if there is one: without it the pixel checks are skipped.
     """
-    from .brief import split_scene
-
     if isinstance(scene, (list, tuple)):
         meshes = list(scene)
-        kit_scene = None
-    elif hasattr(scene, 'materials') and hasattr(scene, '_scene'):
-        kit_scene = scene
-        meshes, _rest = split_scene(scene)
     else:
-        kit_scene = None
         meshes = list(getattr(scene, 'objects', scene))
+    kit_scene = None
 
     checks = {
         'stability': stability_report(meshes, ground=ground),

@@ -2,7 +2,7 @@
   "name": "@shee94/dsh-spatial3d",
   "version": "0.2.0",
   "private": true,
-  "description": "3D spatial perception for DeepSeek Harness: inspect, render, build, finish and repair 3D models with a Python engine and Blender.",
+  "description": "3D spatial perception for DeepSeek Harness: inspect, measure, view and repair 3D models with a Python engine.",
   "type": "module",
   "exports": {
     ".": "./lib/index.js",
